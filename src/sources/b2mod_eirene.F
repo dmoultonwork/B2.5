@@ -1061,6 +1061,12 @@ csw 25jan2011 LTIME=.false. in eirsrt call
               call eirene_eirsrt(last,my_ltime,eirene_step_dt,tflux,
      *         b2brem,b2rad,b2qie(0),b2vdp,
      1         eirene_step_cpu)
+#ifdef B25_EIRENE
+c             The reference state of the rebuild between calls must be
+c             that of the last transport pass, whose sources are used
+              call reconstruct_eirene_rates(nx,ny,.true.)
+              call eirene_cx_state(nx,ny,ns,.true.)
+#endif
               eircount=eircount+1
             enddo
           endif
