@@ -3354,14 +3354,6 @@
 					<type>integer</type>
 				</switch>
 				<switch>
-					<name>balance_last_step</name>
-					<default>0</default>
-					<type>integer</type>
-					<description>
-						If &lt;&gt; 0 together with 'balance_netcdf' &lt;&gt; 0 (and 'balance_average' = 0), the balance arrays are updated and the balance NetCDF file is written only for the last step of a run, and for the first step at which the remaining 'b2mndr_cpu' or 'b2mndr_elapsed' time is less than twice the longest step so far (so that a run stopped by a time limit still writes it). The balance arrays are expensive to update on every step. The balance terms that come from Eirene are still gathered at every Eirene call. Default 0: as before.
-					</description>
-				</switch>
-				<switch>
 				  <name>b2mndr_cdf_default</name>
 				  <default>0</default>
 				  <type>integer</type>
