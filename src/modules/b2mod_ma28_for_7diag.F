@@ -62,6 +62,7 @@ c     every call). The serial code reaches the same effect by solving
 c     similar species one after the other.
       type ma28_7_species_state
         logical :: valid = .false.
+        integer :: idisp(2) = 0
         integer, allocatable :: ikeep(:,:)
         integer, allocatable :: icnhkeep(:), icnh(:), irnh(:)
       end type ma28_7_species_state
@@ -75,6 +76,9 @@ c     similar species one after the other.
 c     Called by the thread that has just solved species is.
       implicit none
       integer, intent(in) :: is
+      integer idisp(2)
+      common /ma28gdc3/ idisp
+!$OMP THREADPRIVATE(/ma28gdc3/)
       if (is.lt.0 .or. is.ge.ma28_7_nstate) return
       if (lfirst_ilu7 .or. .not.allocated(ikeep_7p)) return
       if (.not.allocated(ma28_7_state(is)%ikeep)) then
@@ -88,6 +92,7 @@ c     Called by the thread that has just solved species is.
       ma28_7_state(is)%icnhkeep = icnhkeep_7p
       ma28_7_state(is)%icnh = icnh_7p
       ma28_7_state(is)%irnh = irnh_7p
+      ma28_7_state(is)%idisp = idisp
       ma28_7_state(is)%valid = .true.
       return
       end subroutine save_ma28_7_state
@@ -97,6 +102,9 @@ c     Called before the solve of species is. With no saved state the
 c     thread keeps whatever state it has.
       implicit none
       integer, intent(in) :: is
+      integer idisp(2)
+      common /ma28gdc3/ idisp
+!$OMP THREADPRIVATE(/ma28gdc3/)
       if (is.lt.0 .or. is.ge.ma28_7_nstate) return
       if (.not.ma28_7_state(is)%valid .or. .not.allocated(ikeep_7p))
      1 return
@@ -104,6 +112,7 @@ c     thread keeps whatever state it has.
       icnhkeep_7p = ma28_7_state(is)%icnhkeep
       icnh_7p = ma28_7_state(is)%icnh
       irnh_7p = ma28_7_state(is)%irnh
+      idisp = ma28_7_state(is)%idisp
       lfirst_ilu7 = .false.
       return
       end subroutine load_ma28_7_state

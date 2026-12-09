@@ -56,7 +56,65 @@
 !$OMP THREADPRIVATE(indexes_9p, iasave_9p, jasave_9p)
 #endif
 
+c     Per-species pivot state of the 9-diagonal solver for threaded solves
+c     (see b2mod_ma28_for_7diag).
+      type ma28_9_species_state
+        logical :: valid = .false.
+        integer :: idisp(2) = 0
+        integer, allocatable :: ikeep(:,:)
+        integer, allocatable :: icnhkeep(:), icnh(:), irnh(:)
+      end type ma28_9_species_state
+      integer, parameter :: ma28_9_nstate = 128
+      type(ma28_9_species_state), save ::
+     1 ma28_9_state(0:ma28_9_nstate-1)
+
       contains
+
+      subroutine save_ma28_9_state(is)
+c     Called by the thread that has just solved species is.
+      implicit none
+      integer, intent(in) :: is
+      integer idisp(2)
+      common /ma28gdc/ idisp
+!$OMP THREADPRIVATE(/ma28gdc/)
+      if (is.lt.0 .or. is.ge.ma28_9_nstate) return
+      if (lfirst_ilu9 .or. .not.allocated(ikeep_9p)) return
+      if (.not.allocated(ma28_9_state(is)%ikeep)) then
+        allocate(ma28_9_state(is)%ikeep(size(ikeep_9p,1),
+     1   size(ikeep_9p,2)))
+        allocate(ma28_9_state(is)%icnhkeep(size(icnhkeep_9p)))
+        allocate(ma28_9_state(is)%icnh(size(icnh_9p)))
+        allocate(ma28_9_state(is)%irnh(size(irnh_9p)))
+      end if
+      ma28_9_state(is)%ikeep = ikeep_9p
+      ma28_9_state(is)%icnhkeep = icnhkeep_9p
+      ma28_9_state(is)%icnh = icnh_9p
+      ma28_9_state(is)%irnh = irnh_9p
+      ma28_9_state(is)%idisp = idisp
+      ma28_9_state(is)%valid = .true.
+      return
+      end subroutine save_ma28_9_state
+
+      subroutine load_ma28_9_state(is)
+c     Called before the solve of species is.  With no saved state the
+c     thread starts from a full analysis.
+      implicit none
+      integer, intent(in) :: is
+      integer idisp(2)
+      common /ma28gdc/ idisp
+!$OMP THREADPRIVATE(/ma28gdc/)
+      lfirst_ilu9 = .true.
+      if (is.lt.0 .or. is.ge.ma28_9_nstate) return
+      if (.not.ma28_9_state(is)%valid .or.
+     1    .not.allocated(ikeep_9p)) return
+      ikeep_9p = ma28_9_state(is)%ikeep
+      icnhkeep_9p = ma28_9_state(is)%icnhkeep
+      icnh_9p = ma28_9_state(is)%icnh
+      irnh_9p = ma28_9_state(is)%irnh
+      idisp = ma28_9_state(is)%idisp
+      lfirst_ilu9 = .false.
+      return
+      end subroutine load_ma28_9_state
 
       subroutine alloc_b2mod_ma28_for_9diag
       implicit none

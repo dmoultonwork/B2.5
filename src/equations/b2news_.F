@@ -779,7 +779,7 @@ c    ..threads start from the master pivot state (COPYIN); no restart
             if(.not.is_neutral(is)) then
               if(visper_all_ions.ne.0 .or. is.eq.ismain) then
 #if ( defined(_OPENMP) && !defined(NO_OPENMP_B2NEWS_UNDERSCORE_LOOP2) )
-c    ..threads start from the master pivot state (COPYIN); no restart
+              call load_ma28_11_state(is)
 #else
                 new_matrix = first_pass_11
                 do ireg = 0, nnreg(0)
@@ -796,11 +796,14 @@ c    ..threads start from the master pivot state (COPYIN); no restart
      &           ua(-1,-1,is), fna_mdf(-1,-1,0,is),
      &           resco(-1,-1,is), corpa(-1,-1,is), ier0)
                 call xertst (ier0.eq.0, 'error return from b2npc11')
+#if ( defined(_OPENMP) && !defined(NO_OPENMP_B2NEWS_UNDERSCORE_LOOP2) )
+                call save_ma28_11_state(is)
+#endif
                 last_solve_11(is,0:nnreg(0))=solveco(is,0:nnreg(0))
                 first_pass_11 = .false.
               else                                                       !srv 02.04.18
 #if ( defined(_OPENMP) && !defined(NO_OPENMP_B2NEWS_UNDERSCORE_LOOP2) )
-c    ..threads start from the master pivot state (COPYIN); no restart
+              call load_ma28_9_state(is)
 #else
                 new_matrix = first_pass_9
                 do ireg = 0, nnreg(0)
@@ -816,6 +819,9 @@ c    ..threads start from the master pivot state (COPYIN); no restart
      &           ua(-1,-1,is), fna_mdf(-1,-1,0,is),
      &           resco(-1,-1,is), corpa(-1,-1,is), ier0)
                 call xertst (ier0.eq.0, 'error return from b2npc9')
+#if ( defined(_OPENMP) && !defined(NO_OPENMP_B2NEWS_UNDERSCORE_LOOP2) )
+                call save_ma28_9_state(is)
+#endif
                 last_solve_9(is,0:nnreg(0))=solveco(is,0:nnreg(0))
                 first_pass_9 = .false.
               endif

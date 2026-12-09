@@ -242,7 +242,10 @@
 
       n = (nx+2)*(ny+2)
 
-      if (lfirst) then
+c     In a threaded region the saved pattern (indexes, iasave, jasave) is
+c     overwritten by COPYIN and need not belong to the species solved here
+c     (nor to its number of entries), so it is rebuilt on every call.
+      if (lfirst .or. in_parallel()) then
         indexes=0
         nxp2=nx+2
         k=0

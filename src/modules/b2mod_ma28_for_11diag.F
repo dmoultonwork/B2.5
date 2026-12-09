@@ -57,7 +57,65 @@
 !$OMP THREADPRIVATE(indexes_11p, iasave_11p, jasave_11p)
 #endif
 
+c     Per-species pivot state of the 11-diagonal solver for threaded solves
+c     (see b2mod_ma28_for_7diag).
+      type ma28_11_species_state
+        logical :: valid = .false.
+        integer :: idisp(2) = 0
+        integer, allocatable :: ikeep(:,:)
+        integer, allocatable :: icnhkeep(:), icnh(:), irnh(:)
+      end type ma28_11_species_state
+      integer, parameter :: ma28_11_nstate = 128
+      type(ma28_11_species_state), save ::
+     1 ma28_11_state(0:ma28_11_nstate-1)
+
       contains
+
+      subroutine save_ma28_11_state(is)
+c     Called by the thread that has just solved species is.
+      implicit none
+      integer, intent(in) :: is
+      integer idisp(2)
+      common /ma28gdc4/ idisp
+!$OMP THREADPRIVATE(/ma28gdc4/)
+      if (is.lt.0 .or. is.ge.ma28_11_nstate) return
+      if (lfirst_ilu11 .or. .not.allocated(ikeep_11p)) return
+      if (.not.allocated(ma28_11_state(is)%ikeep)) then
+        allocate(ma28_11_state(is)%ikeep(size(ikeep_11p,1),
+     1   size(ikeep_11p,2)))
+        allocate(ma28_11_state(is)%icnhkeep(size(icnhkeep_11p)))
+        allocate(ma28_11_state(is)%icnh(size(icnh_11p)))
+        allocate(ma28_11_state(is)%irnh(size(irnh_11p)))
+      end if
+      ma28_11_state(is)%ikeep = ikeep_11p
+      ma28_11_state(is)%icnhkeep = icnhkeep_11p
+      ma28_11_state(is)%icnh = icnh_11p
+      ma28_11_state(is)%irnh = irnh_11p
+      ma28_11_state(is)%idisp = idisp
+      ma28_11_state(is)%valid = .true.
+      return
+      end subroutine save_ma28_11_state
+
+      subroutine load_ma28_11_state(is)
+c     Called before the solve of species is.  With no saved state the
+c     thread starts from a full analysis.
+      implicit none
+      integer, intent(in) :: is
+      integer idisp(2)
+      common /ma28gdc4/ idisp
+!$OMP THREADPRIVATE(/ma28gdc4/)
+      lfirst_ilu11 = .true.
+      if (is.lt.0 .or. is.ge.ma28_11_nstate) return
+      if (.not.ma28_11_state(is)%valid .or.
+     1    .not.allocated(ikeep_11p)) return
+      ikeep_11p = ma28_11_state(is)%ikeep
+      icnhkeep_11p = ma28_11_state(is)%icnhkeep
+      icnh_11p = ma28_11_state(is)%icnh
+      irnh_11p = ma28_11_state(is)%irnh
+      idisp = ma28_11_state(is)%idisp
+      lfirst_ilu11 = .false.
+      return
+      end subroutine load_ma28_11_state
 
       subroutine alloc_b2mod_ma28_for_11diag
       implicit none
